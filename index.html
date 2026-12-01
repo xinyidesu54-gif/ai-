@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI 颈肩康复训练</title>
+<title>AI 颈肩康复训练 · Neck & Shoulder Rehab · 목·어깨 재활</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1c2430;--sub:#667085;--accent:#0f9d7a;--warn:#d9480f;--line:#e3e6eb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b212a;--text:#eef1f5;--sub:#9aa4b2;--accent:#2fd0a4;--warn:#ff8a5c;--line:#2a323d;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12161c;--card:#1b212a;--text:#eef1f5;--sub:#9aa4b2;--accent:#2fd0a4;--warn:#ff8a5c;--line:#2a323d;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--text:#eef1f5;--sub:#9aa4b2;--accent:#2fd0a4;--warn:#ff8a5c;--line:#2a323d;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Malgun Gothic","Apple SD Gothic Neo","Microsoft YaHei",sans-serif}
 main{max-width:560px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:4px 0 12px}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;align-items:center;margin:4px 0 12px;gap:8px}
+h1{font-size:20px;margin:0}
+.lang{display:flex;gap:4px}
+.lang button{padding:6px 10px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;font-size:13px}
+.lang button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tabs{display:flex;gap:8px;margin:12px 0}
 .tab{flex:1;padding:10px 4px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;font-size:14px}
 .tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
@@ -26,7 +29,6 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;t
 #reps{font-size:28px;font-weight:700}
 button.main{padding:12px 22px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:16px}
 #msg{color:var(--warn);font-size:14px;margin-top:8px}
-.tip{color:var(--sub);font-size:12px;line-height:1.6;margin-top:12px}
 details.card{padding:0}
 details>summary{padding:14px;font-weight:600;cursor:pointer}
 details .in{padding:0 14px 14px;font-size:14px;line-height:1.7;color:var(--sub)}
@@ -41,136 +43,226 @@ details .in b{color:var(--text)}
 </head>
 <body>
 <main>
-<h1>AI 颈肩康复训练</h1>
-<details class="card" open><summary>① 开始前：怎么摆好位置</summary><div class="in">
-<b>这个工具做什么：</b>用摄像头找到你的耳朵、鼻子和双肩，根据它们的相对位置判断你是否做到了动作，并帮你数次数。它不会碰触或评价你的身体状况，只是一个“动作教练 + 计数器”。<br>
-<b>距离：</b>离屏幕约 60–80 厘米，让头和双肩都完整出现在画面里。<br>
-<b>光线：</b>光源在你的正面，避免背对窗户或灯。<br>
-<b>位置：</b>摄像头尽量和眼睛同高，正对镜头坐直，背靠椅背，双脚踩地。<br>
-<b>穿着：</b>衣服颜色和背景有区别，头发不要盖住耳朵。<br>
-<b>校准：</b>点开始后会有约 1 秒校准，请自然放松坐好不要动，之后的动作都以这个姿势为“零点”。
-</div></details>
+<div class="top"><h1 id="title"></h1><div class="lang" id="lang"></div></div>
+<details class="card" open><summary id="setupT"></summary><div class="in" id="setup"></div></details>
 <div class="tabs" id="tabs"></div>
 <div class="card g" id="guide"></div>
 <div class="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
 <div class="card">
-<div id="cue">点击「开始」</div>
-<div id="sub">请正对镜头，露出头部和双肩</div>
+<div id="cue"></div>
+<div id="sub"></div>
 <div class="bar"><div id="fill"></div></div>
-<div class="row"><div><span id="reps">0</span> / 10 次</div><button class="main" id="go">开始</button></div>
+<div class="row"><div><span id="reps">0</span> <span id="unit"></span></div><button class="main" id="go"></button></div>
 <div id="msg"></div>
 </div>
-<div class="card g warn"><h3>安全须知（请先读）</h3><p>下面这些情况请先看医生或康复治疗师，不要自己练：</p><ul><li>近期颈部或头部外伤，怀疑骨折、脱位</li><li>手臂麻木、无力，或疼痛向手臂放射</li><li>头晕、视物模糊、突发剧烈头痛</li><li>颈部手术后尚未得到医生允许</li><li>发热、颈部红肿等急性炎症</li></ul><p style="margin-top:8px">练习过程中如果出现疼痛加重、发麻、头晕，请立刻停止。动作以“舒服的牵拉”为界，不要追求幅度。</p></div>
-<div class="card g"><h3>关于识别与隐私</h3><p>摄像头画面只在你的浏览器里实时处理，不会上传或保存。识别靠的是耳朵、鼻子、肩膀的位置，所以光线暗、遮挡、坐得太近都会让计数不准。它只能判断“幅度有没有到”，不能判断动作是否标准，也不能替代治疗师的评估。</p></div>
+<div class="card g warn" id="safe"></div>
+<div class="card g" id="priv"></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 <script>
 const $=id=>document.getElementById(id);
-const TARGET=10, HOLD=0.8;
-// 动作定义：measure 返回指标，phases 为依次要完成的阶段
+const TARGET=10;
+/* ===== 多语言文本 / Translations / 번역 ===== */
+const T={
+zh:{
+title:'AI 颈肩康复训练',setupT:'① 开始前：怎么摆好位置',
+setup:'<b>作用：</b>用摄像头找到耳朵、鼻子和双肩的位置，判断动作是否到位并计数。<br><b>距离：</b>离屏幕约 60–80 厘米，头和双肩都要入画。<br><b>光线与位置：</b>光从正面来，摄像头与眼睛同高，坐直靠背，双脚踩地。<br><b>穿着：</b>衣服与背景有区别，头发不要盖住耳朵。<br><b>校准：</b>点开始后请自然坐好不动约 1 秒，以此为“零点”。',
+tab0:'左右侧倾',tab1:'左右转头',tab2:'耸肩放松',
+ready:'点击「开始」',readySub:'请正对镜头，露出头部和双肩',go0:'开始',go1:'重新开始',go2:'再练一组',unit:'/ 10 次',
+calib:'校准中…',calibSub:'请自然坐直，保持不动',hold:'保持住…',far:'没有看到完整的头和双肩，请退后一点',
+done:'完成！做得很好',doneSub:'休息一会儿，放松肩颈',opening:'正在打开摄像头…',loadingM:'正在加载识别模型…',fail:'无法启动',
+errPerm:'没有摄像头权限，请在浏览器里允许使用摄像头。',errGen:'启动失败：',errEnd:'。请换用 Chrome / Safari 并检查网络后重试。',
+ph_rt:'向右侧倾头',ph_lt:'向左侧倾头',ph_back:'慢慢回正',ph_rtn:'向右转头',ph_ltn:'向左转头',ph_up:'向上耸肩',ph_down:'放松下沉',
+hint0:'耳朵靠向肩膀，肩膀不要抬',hint1:'下巴保持水平，转到能看向肩膀',hint2:'肩膀向耳朵靠，停一下再完全放松',
+gAim:'② 这个动作的目的',gSteps:'怎么做',gMist:'常见错误',gFeel:'应该有什么感觉',gDose:'建议频次',
+g:[
+{aim:'拉伸颈部侧面的肌肉（上斜方肌、肩胛提肌），缓解长时间低头、看手机后侧颈发紧。',
+steps:['坐直，双肩放松下沉，眼睛平视前方。','头慢慢向一侧倾，让耳朵靠近肩膀。注意是头去找肩，不是肩去找耳朵。','到位后停住约 1 秒，侧颈有轻微牵拉感即可。','慢慢回到正中，再做另一侧。左右各完成一次算 1 次。'],
+mis:['肩膀跟着往上抬，拉伸效果会消失。','头同时向前伸或转动，要保持脸朝正前方。','用手去压头，这个练习不需要外力。'],
+feel:'有轻微牵拉、酸胀是正常的；刺痛、发麻或头晕就停止。',dose:'每组 10 次，每天 2–3 组，动作越慢越好（一侧约 3–4 秒）。'},
+{aim:'增加颈部左右旋转的活动范围，改善转头受限、回头发紧的感觉。',
+steps:['坐直，下巴微收，眼睛平视。','只转头不转身体，慢慢转向一侧，视线尽量看向肩膀方向。','到位停住约 1 秒，回到正中。','再转向另一侧。左右各完成一次算 1 次。'],
+mis:['转的是上半身而不是头，肩膀会跟着转，识别也会不准。','转头时抬下巴或低头，要保持下巴水平。','速度太快，容易引起颈部不适。'],
+feel:'转到末端有轻微紧绷即可，不要用力“硬拧”；出现头晕、恶心就停下。',dose:'每组 10 次，每天 2–3 组。'},
+{aim:'先主动耸肩收紧，再完全放松，帮助肩颈肌肉学会“真正放下来”，缓解久坐后肩膀僵硬。',
+steps:['坐直，双臂自然垂在身体两侧。','肩膀向耳朵方向抬到最高，同时正常呼吸。','停住约 1 秒，感到肩颈有点用力。','慢慢放松，让肩膀沉下去，感觉手臂变重。'],
+mis:['低头缩脖子，要保持头不动，只抬肩。','憋气，抬肩时要自然呼吸。','快速弹动，要慢上慢下。'],
+feel:'抬肩时肩颈有收紧感，放松时有“松开”的感觉；不应出现刺痛。',dose:'每组 10 次，每天 2–3 组。放松阶段要真正放松，系统会等你放松到位才计下一次。'}],
+safeT:'安全须知（请先读）',safeIntro:'下面这些情况请先看医生或康复治疗师，不要自己练：',
+safe:['近期颈部或头部外伤，怀疑骨折、脱位','手臂麻木、无力，或疼痛向手臂放射','头晕、视物模糊、突发剧烈头痛','颈部手术后尚未得到医生允许','发热、颈部红肿等急性炎症'],
+safeEnd:'练习过程中如果出现疼痛加重、发麻、头晕，请立刻停止。动作以“舒服的牵拉”为界，不要追求幅度。',
+privT:'关于识别与隐私',priv:'摄像头画面只在你的浏览器里实时处理，不会上传或保存。识别靠的是耳朵、鼻子、肩膀的位置，所以光线暗、遮挡、坐得太近都会让计数不准。它只能判断“幅度有没有到”，不能判断动作是否标准，也不能替代治疗师的评估。'},
+en:{
+title:'AI Neck & Shoulder Rehab',setupT:'① Before you start: set up',
+setup:'<b>What it does:</b> the camera finds your ears, nose and both shoulders, checks whether each movement is complete, and counts reps.<br><b>Distance:</b> sit about 60–80 cm from the screen so your head and both shoulders are in view.<br><b>Light and position:</b> light from the front, camera at eye level, sit upright against the chair back, feet on the floor.<br><b>Clothing:</b> wear something that contrasts with the background and keep hair off your ears.<br><b>Calibration:</b> after you tap Start, sit naturally and stay still for about 1 second. That posture becomes the zero point.',
+tab0:'Side tilt',tab1:'Head turn',tab2:'Shoulder shrug',
+ready:'Tap “Start”',readySub:'Face the camera with your head and both shoulders visible',go0:'Start',go1:'Restart',go2:'Another set',unit:'/ 10 reps',
+calib:'Calibrating…',calibSub:'Sit upright and stay still',hold:'Hold…',far:'Can’t see your whole head and shoulders. Move back a little.',
+done:'Done! Well done',doneSub:'Rest a moment and relax your neck and shoulders',opening:'Opening camera…',loadingM:'Loading the detection model…',fail:'Couldn’t start',
+errPerm:'No camera permission. Please allow camera access in your browser.',errGen:'Failed to start: ',errEnd:'. Try Chrome or Safari and check your connection.',
+ph_rt:'Tilt head to the right',ph_lt:'Tilt head to the left',ph_back:'Slowly return to center',ph_rtn:'Turn head to the right',ph_ltn:'Turn head to the left',ph_up:'Shrug shoulders up',ph_down:'Relax and drop',
+hint0:'Ear toward shoulder, keep shoulders down',hint1:'Keep chin level, turn as if looking at your shoulder',hint2:'Lift shoulders toward ears, pause, then fully relax',
+gAim:'② Purpose of this exercise',gSteps:'How to do it',gMist:'Common mistakes',gFeel:'What you should feel',gDose:'Suggested dose',
+g:[
+{aim:'Stretches the side of the neck (upper trapezius, levator scapulae) and eases tightness from long periods looking down at a phone.',
+steps:['Sit upright, shoulders relaxed and down, eyes forward.','Slowly tilt your head to one side, bringing your ear toward your shoulder. The head goes to the shoulder, not the shoulder to the ear.','Hold about 1 second. A mild stretch at the side of the neck is enough.','Return to center, then do the other side. One left and one right count as 1 rep.'],
+mis:['Shoulder rises with the tilt, which cancels the stretch.','Head moves forward or rotates; keep your face pointing straight ahead.','Pulling on the head with your hand. No extra force is needed.'],
+feel:'A mild pull or ache is normal. Stop if you feel sharp pain, numbness or dizziness.',dose:'10 reps per set, 2–3 sets a day. The slower the better (about 3–4 seconds per side).'},
+{aim:'Improves how far your neck can rotate left and right, easing a stiff feeling when you look over your shoulder.',
+steps:['Sit upright with chin slightly tucked, eyes forward.','Turn only your head, not your body, slowly to one side, looking toward your shoulder.','Hold about 1 second, then return to center.','Turn to the other side. One left and one right count as 1 rep.'],
+mis:['Turning the upper body instead of the head. Shoulders rotate and detection gets less accurate.','Lifting or dropping the chin while turning; keep it level.','Moving too fast, which can irritate the neck.'],
+feel:'Mild tightness at the end of the range is fine. Don’t force it. Stop if you feel dizzy or nauseous.',dose:'10 reps per set, 2–3 sets a day.'},
+{aim:'Tense the shoulders on purpose, then release fully, so the neck and shoulder muscles learn to truly let go. Helps with stiffness after sitting for long periods.',
+steps:['Sit upright with arms hanging naturally.','Raise your shoulders toward your ears as high as you can while breathing normally.','Hold about 1 second and feel the neck and shoulders work.','Slowly release and let the shoulders sink, as if your arms became heavy.'],
+mis:['Tucking the chin or hunching the neck. Keep the head still and lift only the shoulders.','Holding your breath. Breathe naturally.','Bouncing quickly. Go up slowly and down slowly.'],
+feel:'Tightening when you lift and a clear letting go when you release. There should be no sharp pain.',dose:'10 reps per set, 2–3 sets a day. Truly relax in the release phase; the next rep only counts once you have.'}],
+safeT:'Safety notice (please read first)',safeIntro:'In these situations, see a doctor or physical therapist first and do not exercise on your own:',
+safe:['Recent neck or head injury, or suspected fracture or dislocation','Numbness or weakness in the arm, or pain radiating down the arm','Dizziness, blurred vision, or a sudden severe headache','Neck surgery without your doctor’s permission yet','Fever, or a red, swollen neck (acute inflammation)'],
+safeEnd:'Stop right away if pain gets worse, or you feel numbness or dizziness. Keep to a comfortable stretch; don’t chase range of motion.',
+privT:'About detection and privacy',priv:'The camera image is processed live in your browser only. Nothing is uploaded or saved. Detection relies on the positions of your ears, nose and shoulders, so dim light, obstructions or sitting too close can make counting inaccurate. It can only tell whether you reached the range, not whether your form is correct, and it does not replace an assessment by a therapist.'},
+ko:{
+title:'AI 목·어깨 재활 운동',setupT:'① 시작 전: 자세 잡기',
+setup:'<b>기능:</b> 카메라로 귀·코·양 어깨의 위치를 찾아 동작이 충분한지 판단하고 횟수를 세어 줍니다.<br><b>거리:</b> 화면에서 약 60–80cm 떨어져 머리와 양 어깨가 모두 보이게 하세요.<br><b>조명·위치:</b> 빛은 정면에서, 카메라는 눈높이로, 등받이에 기대어 바르게 앉고 발은 바닥에 두세요.<br><b>복장:</b> 배경과 구분되는 옷을 입고, 머리카락이 귀를 가리지 않게 하세요.<br><b>보정:</b> 시작을 누른 뒤 약 1초간 편하게 앉아 움직이지 마세요. 이 자세가 기준(0점)이 됩니다.',
+tab0:'좌우 기울이기',tab1:'좌우 돌리기',tab2:'어깨 으쓱',
+ready:'「시작」을 누르세요',readySub:'카메라를 정면으로 보고 머리와 양 어깨가 보이게 앉으세요',go0:'시작',go1:'다시 시작',go2:'한 세트 더',unit:'/ 10회',
+calib:'보정 중…',calibSub:'바르게 앉아 움직이지 마세요',hold:'그대로 유지…',far:'머리와 양 어깨가 다 보이지 않아요. 조금 뒤로 물러나세요',
+done:'완료! 잘하셨어요',doneSub:'잠시 쉬면서 목과 어깨를 풀어 주세요',opening:'카메라를 여는 중…',loadingM:'인식 모델을 불러오는 중…',fail:'시작할 수 없음',
+errPerm:'카메라 권한이 없습니다. 브라우저에서 카메라 사용을 허용해 주세요.',errGen:'시작 실패: ',errEnd:'. Chrome 또는 Safari를 사용하고 네트워크를 확인한 뒤 다시 시도하세요.',
+ph_rt:'머리를 오른쪽으로 기울이세요',ph_lt:'머리를 왼쪽으로 기울이세요',ph_back:'천천히 가운데로 돌아오세요',ph_rtn:'고개를 오른쪽으로 돌리세요',ph_ltn:'고개를 왼쪽으로 돌리세요',ph_up:'어깨를 위로 으쓱하세요',ph_down:'힘을 빼고 내리세요',
+hint0:'귀를 어깨 쪽으로, 어깨는 올리지 마세요',hint1:'턱은 수평으로, 어깨를 보듯이 돌리세요',hint2:'어깨를 귀 쪽으로 올리고 잠시 멈춘 뒤 완전히 이완하세요',
+gAim:'② 이 동작의 목적',gSteps:'하는 방법',gMist:'흔한 실수',gFeel:'이런 느낌이 정상이에요',gDose:'권장 횟수',
+g:[
+{aim:'목 옆쪽 근육(상부 승모근, 견갑거근)을 늘려 오래 고개를 숙이거나 휴대폰을 본 뒤의 목 뻐근함을 풀어 줍니다.',
+steps:['바르게 앉아 어깨 힘을 빼고 내린 채 시선은 정면을 봅니다.','머리를 천천히 한쪽으로 기울여 귀를 어깨에 가깝게 합니다. 머리가 어깨로 가는 것이지, 어깨가 귀로 올라가는 게 아닙니다.','도달하면 약 1초 유지하세요. 목 옆이 살짝 당기면 충분합니다.','천천히 가운데로 돌아온 뒤 반대쪽도 합니다. 좌우 한 번씩이 1회입니다.'],
+mis:['어깨가 같이 올라가면 스트레칭 효과가 사라집니다.','머리가 앞으로 나오거나 돌아가면 안 됩니다. 얼굴은 정면을 유지하세요.','손으로 머리를 누르지 마세요. 외부 힘은 필요 없습니다.'],
+feel:'가볍게 당기거나 뻐근한 느낌은 정상입니다. 찌르는 통증, 저림, 어지러움이 있으면 멈추세요.',dose:'한 세트 10회, 하루 2–3세트. 천천히 할수록 좋습니다(한쪽 약 3–4초).'},
+{aim:'목의 좌우 회전 범위를 늘려 고개를 돌릴 때의 뻣뻣함과 뒤돌아볼 때의 불편함을 줄입니다.',
+steps:['바르게 앉아 턱을 살짝 당기고 시선은 정면을 봅니다.','몸은 두고 머리만 천천히 한쪽으로 돌려 어깨 쪽을 바라봅니다.','도달하면 약 1초 유지한 뒤 가운데로 돌아옵니다.','반대쪽으로 돌립니다. 좌우 한 번씩이 1회입니다.'],
+mis:['머리가 아니라 상체를 돌리면 어깨가 따라 돌아 인식도 부정확해집니다.','돌리면서 턱을 들거나 숙이지 마세요. 수평을 유지하세요.','너무 빠르게 하면 목에 무리가 갈 수 있습니다.'],
+feel:'끝 범위에서 살짝 당기는 정도면 충분합니다. 억지로 비틀지 마세요. 어지럽거나 메스꺼우면 멈추세요.',dose:'한 세트 10회, 하루 2–3세트.'},
+{aim:'일부러 어깨를 으쓱해 힘을 준 뒤 완전히 풀어, 목·어깨 근육이 제대로 이완하는 법을 익히게 합니다. 오래 앉은 뒤 어깨 뭉침에 도움이 됩니다.',
+steps:['바르게 앉아 팔을 몸 옆에 자연스럽게 늘어뜨립니다.','숨은 평소처럼 쉬며 어깨를 귀 쪽으로 최대한 올립니다.','약 1초 유지하며 목과 어깨에 힘이 들어가는 걸 느낍니다.','천천히 힘을 빼고 팔이 무거워지듯 어깨를 내립니다.'],
+mis:['턱을 당기거나 목을 움츠리지 마세요. 머리는 가만히 두고 어깨만 올립니다.','숨을 참지 마세요. 자연스럽게 호흡하세요.','빠르게 튕기지 말고 천천히 올리고 천천히 내리세요.'],
+feel:'올릴 때 목·어깨가 조여지고 내릴 때 확실히 풀리는 느낌이 듭니다. 찌르는 통증은 없어야 합니다.',dose:'한 세트 10회, 하루 2–3세트. 이완 단계에서 완전히 힘을 빼야 다음 횟수가 인정됩니다.'}],
+safeT:'안전 안내 (먼저 읽어 주세요)',safeIntro:'다음 경우에는 혼자 운동하지 말고 먼저 의사나 재활 치료사를 만나세요:',
+safe:['최근 목이나 머리를 다쳤거나 골절·탈구가 의심될 때','팔이 저리거나 힘이 없고, 통증이 팔로 퍼질 때','어지럼증, 흐릿한 시야, 갑작스러운 극심한 두통','목 수술 후 아직 의사의 허락을 받지 못했을 때','열이 나거나 목이 붓고 붉어지는 급성 염증'],
+safeEnd:'운동 중 통증이 심해지거나 저림, 어지러움이 생기면 즉시 멈추세요. 편안하게 당기는 정도까지만 하고 가동 범위를 억지로 늘리지 마세요.',
+privT:'인식 및 개인정보',priv:'카메라 영상은 브라우저 안에서 실시간으로만 처리되며 업로드나 저장되지 않습니다. 귀·코·어깨의 위치로 인식하므로 어둡거나 가려지거나 너무 가깝게 앉으면 횟수가 부정확할 수 있습니다. 동작의 범위만 판단할 뿐 자세가 정확한지는 판단하지 못하며, 치료사의 평가를 대신할 수 없습니다.'}
+};
+const LN={zh:'中文',en:'EN',ko:'한국어'},HTML={zh:'zh-CN',en:'en',ko:'ko'};
+let L='zh';
+try{const s=localStorage.getItem('lang');if(s&&T[s])L=s;else{const n=(navigator.language||'').toLowerCase();L=n.startsWith('ko')?'ko':n.startsWith('en')?'en':'zh';}}catch(e){}
+/* ===== 动作定义 ===== */
 const EX=[
-{name:'左右侧倾',hint:'耳朵靠向肩膀，肩膀不要抬',measure:m=>m.tilt,phases:[
- {t:'向右侧倾头',ok:v=>v>=14,hold:1},{t:'慢慢回正',ok:v=>Math.abs(v)<6},
- {t:'向左侧倾头',ok:v=>v<=-14,hold:1},{t:'慢慢回正',ok:v=>Math.abs(v)<6}]},
-{name:'左右转头',hint:'下巴保持水平，转到能看向肩膀',measure:m=>m.turn,phases:[
- {t:'向右转头',ok:v=>v>=0.13,hold:1},{t:'慢慢回正',ok:v=>Math.abs(v)<0.04},
- {t:'向左转头',ok:v=>v<=-0.13,hold:1},{t:'慢慢回正',ok:v=>Math.abs(v)<0.04}]},
-{name:'耸肩放松',hint:'肩膀向耳朵靠，停一下再完全放松',measure:m=>m.shrug,phases:[
- {t:'向上耸肩',ok:(v,b)=>v<=b.shrug*0.84,hold:1},{t:'放松下沉',ok:(v,b)=>v>=b.shrug*0.95}]}
+{measure:m=>m.tilt,phases:[
+ {k:'rt',ok:v=>v>=14,hold:1},{k:'back',ok:v=>Math.abs(v)<6},
+ {k:'lt',ok:v=>v<=-14,hold:1},{k:'back',ok:v=>Math.abs(v)<6}]},
+{measure:m=>m.turn,phases:[
+ {k:'rtn',ok:v=>v>=0.13,hold:1},{k:'back',ok:v=>Math.abs(v)<0.04},
+ {k:'ltn',ok:v=>v<=-0.13,hold:1},{k:'back',ok:v=>Math.abs(v)<0.04}]},
+{measure:m=>m.shrug,phases:[
+ {k:'up',ok:(v,b)=>v<=b.shrug*0.84,hold:1},{k:'down',ok:(v,b)=>v>=b.shrug*0.95}]}
 ];
 let cur=0,running=false,phase=0,holdT=0,reps=0,base=null,calib=[],last=0,sm={tilt:0,turn:0,shrug:1};
-const tabs=$('tabs');
-EX.forEach((e,i)=>{const b=document.createElement('button');b.className='tab'+(i==0?' on':'');b.textContent=e.name;b.onclick=()=>{cur=i;renderGuide();[...tabs.children].forEach((x,j)=>x.classList.toggle('on',j==i));reset();};tabs.appendChild(b);});
-const GUIDE=[
-{aim:'拉伸颈部侧面的肌肉（上斜方肌、肩胛提肌），缓解长时间低头、看手机后侧颈发紧。',steps:['坐直，双肩放松下沉，眼睛平视前方。','头慢慢向一侧倾，让耳朵靠近肩膀，注意是头去找肩，不是肩去找耳朵。','到位后停住约 1 秒，侧颈有轻微牵拉感即可。','慢慢回到正中，再做另一侧。左右各完成一次算 1 次。'],mistakes:['肩膀跟着往上抬——抬肩会让拉伸效果消失。','头同时向前伸或转动，要保持脸朝正前方。','用手去压头，这个练习不需要外力。'],feel:'有轻微牵拉、酸胀是正常的；刺痛、发麻或头晕就停止。',dose:'每组 10 次，每天 2–3 组，动作越慢越好（一侧约 3–4 秒）。'},
-{aim:'增加颈部左右旋转的活动范围，改善转头受限、回头发紧的感觉。',steps:['坐直，下巴微收，眼睛平视。','只转头，不转身体，慢慢转向一侧，视线尽量看向肩膀方向。','到位停住约 1 秒，回到正中。','再转向另一侧。左右各完成一次算 1 次。'],mistakes:['转的是上半身，而不是头——肩膀会跟着转，识别也会不准。','转头时抬下巴或低头，保持下巴水平。','速度太快，容易引起颈部不适。'],feel:'转到末端有轻微紧绷即可，不要用力“硬拧”；出现头晕、恶心就停下。',dose:'每组 10 次，每天 2–3 组。'},
-{aim:'先主动耸肩收紧，再完全放松，帮助肩颈肌肉学会“真正放下来”，缓解久坐后肩膀僵硬。',steps:['坐直，双臂自然垂在身体两侧。','肩膀向耳朵方向抬到最高，同时正常呼吸。','停住约 1 秒，感到肩颈有点用力。','慢慢放松，让肩膀沉下去，感觉手臂变重。'],mistakes:['低头缩脖子，要保持头的位置不动，只抬肩。','憋气，抬肩时要自然呼吸。','快速弹动，要慢上慢下。'],feel:'抬肩时肩颈有收紧感，放松时有“松开”的感觉；不应出现刺痛。',dose:'每组 10 次，每天 2–3 组。放松阶段要真正放松，系统会等你放松到位才计下一次。'}
-];
-function renderGuide(){const g=GUIDE[cur];$('guide').innerHTML='<h3>② 这个动作的目的</h3><p>'+g.aim+'</p><h3>怎么做</h3><ol>'+g.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol><h3>常见错误</h3><ul>'+g.mistakes.map(s=>'<li>'+s+'</li>').join('')+'</ul><h3>应该有什么感觉</h3><p>'+g.feel+'</p><h3>建议频次</h3><p>'+g.dose+'</p>';}
-renderGuide();
-function reset(){phase=0;holdT=0;reps=0;$('reps').textContent=0;$('fill').style.width='0';if(running){$('cue').textContent='校准中…';$('sub').textContent='请自然坐直，保持不动';base=null;calib=[];}}
-function metrics(L){
- const n=L[0],e1=L[7],e2=L[8],s1=L[11],s2=L[12];
+let cueK='ready',subK='readySub',goK='go0',msgK='',msgX='',finished=false;
+const tx=k=>T[L][k]||'';
+function paint(){
+ document.documentElement.lang=HTML[L];
+ $('title').textContent=tx('title');$('setupT').textContent=tx('setupT');$('setup').innerHTML=tx('setup');
+ [...$('tabs').children].forEach((b,i)=>b.textContent=tx('tab'+i));
+ $('cue').textContent=cueK.startsWith('ph_')?tx(cueK):tx(cueK);
+ $('sub').textContent=subK==='hint'?tx('hint'+cur):tx(subK);
+ $('unit').textContent=tx('unit');$('go').textContent=tx(goK);
+ $('msg').textContent=msgK?(msgK==='errPerm'?tx('errPerm'):tx('errGen')+msgX+tx('errEnd')):'';
+ const g=T[L].g[cur];
+ $('guide').innerHTML='<h3>'+tx('gAim')+'</h3><p>'+g.aim+'</p><h3>'+tx('gSteps')+'</h3><ol>'+g.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol><h3>'+tx('gMist')+'</h3><ul>'+g.mis.map(s=>'<li>'+s+'</li>').join('')+'</ul><h3>'+tx('gFeel')+'</h3><p>'+g.feel+'</p><h3>'+tx('gDose')+'</h3><p>'+g.dose+'</p>';
+ $('safe').innerHTML='<h3>'+tx('safeT')+'</h3><p>'+tx('safeIntro')+'</p><ul>'+T[L].safe.map(s=>'<li>'+s+'</li>').join('')+'</ul><p style="margin-top:8px">'+tx('safeEnd')+'</p>';
+ $('priv').innerHTML='<h3>'+tx('privT')+'</h3><p>'+tx('priv')+'</p>';
+ [...$('lang').children].forEach(b=>b.classList.toggle('on',b.dataset.l===L));
+}
+const setCue=(c,s)=>{cueK=c;subK=s;$('cue').textContent=tx(c);$('sub').textContent=s==='hint'?tx('hint'+cur):tx(s);};
+Object.keys(LN).forEach(l=>{const b=document.createElement('button');b.dataset.l=l;b.textContent=LN[l];b.onclick=()=>{L=l;try{localStorage.setItem('lang',l);}catch(e){}paint();};$('lang').appendChild(b);});
+for(let i=0;i<3;i++){const b=document.createElement('button');b.className='tab'+(i==0?' on':'');b.onclick=()=>{cur=i;[...$('tabs').children].forEach((x,j)=>x.classList.toggle('on',j==i));reset();paint();};$('tabs').appendChild(b);}
+function reset(){phase=0;holdT=0;reps=0;$('reps').textContent=0;$('fill').style.width='0';if(running){base=null;calib=[];setCue('calib','calibSub');}}
+/* ===== 姿态指标 ===== */
+function metrics(P0){
+ const n=P0[0],e1=P0[7],e2=P0[8],s1=P0[11],s2=P0[12];
  if([n,e1,e2,s1,s2].some(p=>!p||(p.visibility!==undefined&&p.visibility<0.4)))return null;
- const P=p=>({x:1-p.x,y:p.y}); // 镜像坐标，与屏幕所见一致
+ const P=p=>({x:1-p.x,y:p.y}); // 镜像坐标 / mirrored / 거울 좌표
  const a=P(e1),b=P(e2),N=P(n),A=P(s1),B=P(s2);
  const [l,r]=a.x<b.x?[a,b]:[b,a];
  const sw=Math.abs(A.x-B.x)||1e-3;
  const tilt=Math.atan2(r.y-l.y,r.x-l.x)*180/Math.PI;
  const em={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
- const turn=(N.x-em.x)/sw;
- const shrug=((A.y+B.y)/2-em.y)/sw;
- return {tilt,turn,shrug};
+ return {tilt,turn:(N.x-em.x)/sw,shrug:((A.y+B.y)/2-em.y)/sw};
 }
 function step(m,dt){
- const k=0.35;for(const key in sm)sm[key]+= (m[key]-sm[key])*k;
+ for(const key in sm)sm[key]+=(m[key]-sm[key])*0.35;
  if(!base){calib.push({...sm});$('fill').style.width=Math.min(100,calib.length*3)+'%';
   if(calib.length>=34){const avg=key=>calib.slice(8).reduce((s,x)=>s+x[key],0)/(calib.length-8);base={tilt:avg('tilt'),turn:avg('turn'),shrug:avg('shrug')};phase=0;holdT=0;}
   return;}
  const ex=EX[cur],ph=ex.phases[phase];
- const adj={tilt:sm.tilt-base.tilt,turn:sm.turn-base.turn,shrug:sm.shrug};
- const v=ex.measure(adj);
- $('cue').textContent=ph.t;
+ const v=ex.measure({tilt:sm.tilt-base.tilt,turn:sm.turn-base.turn,shrug:sm.shrug});
  if(ph.ok(v,base)){
-  if(ph.hold){holdT+=dt;$('fill').style.width=Math.min(100,holdT/ph.hold*100)+'%';$('sub').textContent='保持住…';
-   if(holdT>=ph.hold)advance();}
+  if(ph.hold){holdT+=dt;$('fill').style.width=Math.min(100,holdT/ph.hold*100)+'%';setCue('ph_'+ph.k,'hold');if(holdT>=ph.hold)advance();}
   else advance();
- }else{holdT=0;$('fill').style.width='0';$('sub').textContent=ex.hint;}
+ }else{holdT=0;$('fill').style.width='0';setCue('ph_'+ph.k,'hint');}
 }
 function advance(){
  holdT=0;$('fill').style.width='0';phase++;
  if(phase>=EX[cur].phases.length){phase=0;reps++;$('reps').textContent=reps;
-  if(reps>=TARGET){running=false;$('go').textContent='再练一组';$('cue').textContent='完成！做得很好';$('sub').textContent='可以休息一会儿，放松肩颈';}}
+  if(reps>=TARGET){running=false;goK='go2';$('go').textContent=tx('go2');setCue('done','doneSub');}}
 }
-function draw(L){
+function draw(P){
  const c=$('c'),x=c.getContext('2d');c.width=c.clientWidth;c.height=c.clientHeight;
- x.clearRect(0,0,c.width,c.height);if(!L)return;
+ x.clearRect(0,0,c.width,c.height);if(!P)return;
  const vw=$('v').videoWidth,vh=$('v').videoHeight,s=Math.max(c.width/vw,c.height/vh);
  const ox=(c.width-vw*s)/2,oy=(c.height-vh*s)/2;
- const pt=i=>[L[i].x*vw*s+ox,L[i].y*vh*s+oy];
+ const pt=i=>[P[i].x*vw*s+ox,P[i].y*vh*s+oy];
  x.strokeStyle='#2fd0a4';x.fillStyle='#fff';x.lineWidth=3;
  [[7,8],[11,12]].forEach(([a,b])=>{x.beginPath();x.moveTo(...pt(a));x.lineTo(...pt(b));x.stroke();});
  [0,7,8,11,12].forEach(i=>{x.beginPath();x.arc(...pt(i),5,0,7);x.fill();});
 }
-let pose=null;
+let pose=null,ready=false;
 async function init(){
- if(!window.Pose)throw new Error('姿态模型脚本加载失败');
+ if(!window.Pose)throw new Error('pose.js');
  pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});
  pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:0.5,minTrackingConfidence:0.5});
  pose.onResults(res=>{
-  const L=res.poseLandmarks;draw(L);
+  const P=res.poseLandmarks;draw(P);
   const now=performance.now(),dt=Math.min(0.2,(now-last)/1000);last=now;
   if(!running)return;
-  const m=L&&metrics(L);
-  if(!m){$('sub').textContent='没有看到完整的头和双肩，请退后一点';return;}
+  const m=P&&metrics(P);
+  if(!m){$('sub').textContent=tx('far');subK='far';return;}
   step(m,dt);
  });
  await pose.initialize();
 }
-let ready=false;
 async function loop(){
  const v=$('v');
  if(v.readyState>=2){try{await pose.send({image:v});}catch(e){}}
  requestAnimationFrame(loop);
 }
 $('go').onclick=async()=>{
- $('msg').textContent='';
+ msgK='';$('msg').textContent='';
  try{
   if(!ready){
-   $('go').disabled=true;$('cue').textContent='正在打开摄像头…';
+   $('go').disabled=true;setCue('opening','');
    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});
    $('v').srcObject=st;await $('v').play();
-   $('cue').textContent='正在加载识别模型…';
-   await Promise.race([init(),new Promise((_,j)=>setTimeout(()=>j(new Error('模型加载超时')),30000))]);
+   setCue('loadingM','');
+   await Promise.race([init(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),30000))]);
    ready=true;loop();$('go').disabled=false;
   }
   running=true;reps=0;$('reps').textContent=0;base=null;calib=[];phase=0;
-  $('go').textContent='重新开始';$('cue').textContent='校准中…';$('sub').textContent='请自然坐直，保持不动';
+  goK='go1';$('go').textContent=tx('go1');setCue('calib','calibSub');
  }catch(e){
-  $('go').disabled=false;$('cue').textContent='无法启动';
-  $('msg').textContent=(e.name==='NotAllowedError'?'没有摄像头权限，请在浏览器里允许使用摄像头。':'启动失败：'+e.message+'。请换用 Chrome / Safari 并检查网络后重试。');
+  $('go').disabled=false;setCue('fail','');
+  if(e.name==='NotAllowedError'){msgK='errPerm';}else{msgK='errGen';msgX=e.message;}
+  paint();
  }
 };
+paint();
 </script>
 </body>
 </html>
