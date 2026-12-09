@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>HandRehab · 远程手指康复 / 원격 손가락 재활 / Finger Tele-Rehab</title>
+<meta name="claude:search" content="A trilingual (Chinese, Korean, English) tele-rehabilitation website for finger joint exercises. It explains the training, then uses the webcam to track the hand, measure finger movement, count repetitions and keep a session history. Similar to a hand physiotherapy or remote rehab training app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<style>
+:root{--bg:#f6f8f7;--fg:#14211d;--mut:#5b6b66;--card:#fff;--bd:#d8e2de;--acc:#0f8a6d;--acc2:#e8f5f1;--warn:#b45309;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1715;--fg:#e6efec;--mut:#9bb0aa;--card:#16211e;--bd:#27382f;--acc:#3ccfa5;--acc2:#143029;--warn:#fbbf24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1715;--fg:#e6efec;--mut:#9bb0aa;--card:#16211e;--bd:#27382f;--acc:#3ccfa5;--acc2:#143029;--warn:#fbbf24;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Noto Sans SC","Noto Sans KR","Segoe UI",sans-serif}
+.w{max-width:960px;margin:0 auto;padding:0 18px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 18px;max-width:960px;margin:0 auto}
+.logo{font-weight:700;font-size:18px;color:var(--acc)}
+nav a{color:var(--mut);text-decoration:none;margin-right:14px;font-size:14px}
+.lbs{display:flex;gap:4px}
+.lb{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:5px 11px;border-radius:99px;cursor:pointer;font-size:13px}
+.lb.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.hero{padding:40px 0 28px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.2;margin:0 0 12px}
+.sub{color:var(--mut);max-width:620px;font-size:17px}
+.btn{display:inline-block;background:var(--acc);color:#fff;border:0;padding:12px 22px;border-radius:10px;font-size:16px;cursor:pointer;text-decoration:none;margin-top:16px}
+.btn.alt{background:var(--card);color:var(--fg);border:1px solid var(--bd)}
+section{padding:30px 0}h2{font-size:24px;margin:0 0 14px}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px}
+.c h3{margin:0 0 6px;font-size:17px}.c p{margin:0;color:var(--mut);font-size:15px}
+.n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc2);color:var(--acc);font-weight:700;margin-bottom:8px}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3;max-width:640px;margin:0 auto}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.ph{position:absolute;inset:0;display:grid;place-items:center;color:#9bb0aa;text-align:center;padding:20px;font-size:15px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tabs button{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:8px 14px;border-radius:10px;cursor:pointer;font-size:14px}
+.tabs button.on{border-color:var(--acc);background:var(--acc2);color:var(--acc);font-weight:600}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.m{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px auto;max-width:640px}
+.m div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
+.m b{display:block;font-size:26px;color:var(--acc)}.m span{font-size:12px;color:var(--mut)}
+.bar{height:12px;background:var(--acc2);border-radius:9px;overflow:hidden;max-width:640px;margin:0 auto}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
+.st{text-align:center;color:var(--mut);font-size:14px;margin-top:10px;min-height:22px}
+.hist{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:10px}
+.hist div{flex:1;background:var(--acc);border-radius:5px 5px 0 0;min-height:4px;position:relative}
+.hist em{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;font-style:normal;color:var(--mut)}
+.warn{border-left:4px solid var(--warn);background:var(--card);padding:14px 16px;border-radius:8px;color:var(--mut);font-size:14px}
+footer{padding:26px 18px;text-align:center;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">🖐 HandRehab</div>
+<nav><a href="#intro" data-i="n1"></a><a href="#how" data-i="n2"></a><a href="#train" data-i="n3"></a></nav>
+<div class="lbs"><button class="lb" data-l="zh">中文</button><button class="lb" data-l="ko">한국어</button><button class="lb" data-l="en">EN</button></div>
+</header>
+<main class="w">
+<div class="hero">
+<h1 data-i="h1"></h1><p class="sub" data-i="sub"></p>
+<a class="btn" href="#train" data-i="cta"></a> <a class="btn alt" href="#intro" data-i="more"></a>
+</div>
+<section id="intro">
+<h2 data-i="t1"></h2><p style="color:var(--mut);max-width:700px" data-i="p1"></p>
+<div class="g" style="margin-top:14px">
+<div class="c"><h3 data-i="a1"></h3><p data-i="a1d"></p></div>
+<div class="c"><h3 data-i="a2"></h3><p data-i="a2d"></p></div>
+<div class="c"><h3 data-i="a3"></h3><p data-i="a3d"></p></div>
+</div>
+</section>
+<section id="how">
+<h2 data-i="t2"></h2>
+<div class="g">
+<div class="c"><div class="n">1</div><h3 data-i="s1"></h3><p data-i="s1d"></p></div>
+<div class="c"><div class="n">2</div><h3 data-i="s2"></h3><p data-i="s2d"></p></div>
+<div class="c"><div class="n">3</div><h3 data-i="s3"></h3><p data-i="s3d"></p></div>
+<div class="c"><div class="n">4</div><h3 data-i="s4"></h3><p data-i="s4d"></p></div>
+</div>
+</section>
+<section id="train">
+<h2 data-i="t3"></h2>
+<div class="tabs" id="tabs"></div>
+<p id="exd" style="color:var(--mut);text-align:center;max-width:640px;margin:0 auto 12px"></p>
+<div class="stage"><video id="v" playsinline muted></video><canvas id="cv"></canvas><div class="ph" id="ph" data-i="ph"></div></div>
+<div class="ctl"><button class="btn" id="go" data-i="start"></button><button class="btn alt" id="stop" data-i="stop" style="display:none"></button></div>
+<div class="st" id="st"></div>
+<div class="m"><div><b id="val">0</b><span data-i="now"></span></div><div><b id="rep">0/10</b><span data-i="reps"></span></div><div><b id="pk">0</b><span data-i="peak"></span></div></div>
+<div class="bar"><i id="gauge"></i></div>
+</section>
+<section>
+<h2 data-i="t4"></h2><div class="c"><div class="hist" id="hist"></div><p id="hnone" style="color:var(--mut);margin-top:8px"></p><button class="btn alt" id="clr" data-i="clr" style="margin-top:12px;padding:8px 14px;font-size:14px"></button></div>
+</section>
+<section id="safe"><div class="warn" data-i="warn"></div></section>
+</main>
+<footer data-i="foot"></footer>
+<script>
+const T={
+zh:{n1:"介绍",n2:"流程",n3:"开始训练",h1:"在家也能做的手指关节康复",sub:"通过摄像头实时识别你的手部，测量手指弯曲与伸展幅度，自动计数并记录进展，帮助你坚持居家训练。",cta:"开始训练",more:"了解更多",
+t1:"为什么要做手指康复？",p1:"骨折、肌腱损伤、术后固定、关节炎或长期制动后，手指关节容易僵硬、活动度下降。规律、正确的主动与被动活动有助于恢复关节活动范围、肌力和精细动作。远程康复让你在治疗师指导下，在家完成高频次练习。",
+a1:"活动度（ROM）",a1d:"持续的屈伸练习可减少粘连与僵硬，逐步恢复关节活动范围。",a2:"肌力与协调",a2d:"握拳、对指等动作训练抓握力量与手指之间的协调。",a3:"可量化进展",a3d:"每次训练都有次数与峰值，便于你和治疗师回顾恢复情况。",
+t2:"使用流程",s1:"摆好位置",s1d:"光线充足，手掌正对摄像头，距离约 30–50 厘米，背景尽量简洁。",s2:"选择动作",s2d:"从握拳、手指张开、拇指对指中选择治疗师建议的动作。",s3:"缓慢练习",s3d:"跟随进度条完成动作，每组目标 10 次，动作缓慢、无剧痛。",s4:"查看记录",s4d:"训练结束自动保存次数与峰值，数据仅保存在本设备浏览器中。",
+t3:"摄像头训练",ph:"点击“开始摄像头训练”并允许使用摄像头",start:"开始摄像头训练",stop:"结束并保存",now:"当前幅度",reps:"完成次数",peak:"本次峰值",
+ex1:"握拳",ex1d:"手指从完全伸直到缓慢握拳，再伸直为 1 次。测量四指近端指间关节（PIP）弯曲。",ex2:"手指张开",ex2d:"手掌打开，手指尽量分开，再并拢为 1 次。测量食指与小指指尖间距。",ex3:"拇指对指",ex3d:"拇指与食指指尖对捏，再放开为 1 次。测量两指指尖距离。",
+s_idle:"",s_loading:"正在启动摄像头和手部识别……",s_tracking:"已识别手部，请开始动作",s_nohand:"未检测到手，请把手放入画面",s_fallback:"手部模型无法加载，已切换为“动作幅度检测”模式（只统计手的运动，不测量关节角度）",s_denied:"无法使用摄像头：请允许权限，或在浏览器中直接打开本页链接",
+t4:"训练记录",clr:"清除记录",none:"还没有记录",
+warn:"⚠ 重要提示：本网站仅作居家训练辅助，不能替代医生或康复治疗师的诊断与指导。训练中出现明显疼痛、肿胀、麻木或加重请立即停止并咨询专业人员。摄像头画面仅在你的设备本地处理，不会上传。",foot:"HandRehab · 远程手指康复演示"},
+ko:{n1:"소개",n2:"진행 방법",n3:"훈련 시작",h1:"집에서 하는 손가락 관절 재활",sub:"카메라로 손을 실시간 인식해 손가락 굽힘·폄 범위를 측정하고, 횟수를 자동으로 세고 진행 상황을 기록해 꾸준한 재활을 돕습니다.",cta:"훈련 시작",more:"자세히 보기",
+t1:"왜 손가락 재활이 필요한가요?",p1:"골절, 힘줄 손상, 수술 후 고정, 관절염 또는 장기간 움직이지 않은 뒤에는 손가락 관절이 뻣뻣해지고 가동범위가 줄어듭니다. 올바르고 규칙적인 운동은 관절가동범위, 근력, 정교한 손동작 회복에 도움이 됩니다. 원격 재활로 치료사의 지도 아래 집에서 자주 연습할 수 있습니다.",
+a1:"관절가동범위(ROM)",a1d:"꾸준한 굽힘·폄 운동으로 유착과 강직을 줄이고 가동범위를 회복합니다.",a2:"근력과 협응",a2d:"주먹 쥐기, 엄지 맞대기로 쥐는 힘과 손가락 협응을 훈련합니다.",a3:"수치로 보는 경과",a3d:"매 훈련의 횟수와 최대값이 기록되어 치료사와 함께 경과를 확인할 수 있습니다.",
+t2:"이용 방법",s1:"자세 잡기",s1d:"밝은 곳에서 손바닥이 카메라를 향하게 하고 30–50cm 거리를 유지하세요. 배경은 단순할수록 좋습니다.",s2:"동작 선택",s2d:"주먹 쥐기, 손가락 벌리기, 엄지 맞대기 중 치료사가 권한 동작을 고르세요.",s3:"천천히 따라하기",s3d:"게이지를 보며 세트당 10회를 목표로 천천히, 심한 통증 없이 진행하세요.",s4:"기록 확인",s4d:"종료하면 횟수와 최대값이 저장되며, 데이터는 이 기기의 브라우저에만 남습니다.",
+t3:"카메라 훈련",ph:"‘카메라 훈련 시작’을 누르고 카메라 사용을 허용하세요",start:"카메라 훈련 시작",stop:"종료 및 저장",now:"현재 범위",reps:"완료 횟수",peak:"이번 최대값",
+ex1:"주먹 쥐기",ex1d:"손가락을 완전히 편 상태에서 천천히 주먹을 쥐었다 펴면 1회입니다. 네 손가락 PIP 관절 굽힘을 측정합니다.",ex2:"손가락 벌리기",ex2d:"손을 펴고 손가락을 최대한 벌렸다가 모으면 1회입니다. 검지와 새끼손가락 끝 간격을 측정합니다.",ex3:"엄지 맞대기",ex3d:"엄지와 검지 끝을 맞대었다 떼면 1회입니다. 두 손가락 끝 사이 거리를 측정합니다.",
+s_idle:"",s_loading:"카메라와 손 인식을 준비하는 중…",s_tracking:"손이 인식되었습니다. 동작을 시작하세요",s_nohand:"손이 보이지 않습니다. 화면 안에 손을 두세요",s_fallback:"손 인식 모델을 불러올 수 없어 ‘움직임 감지’ 모드로 전환했습니다(관절 각도는 측정하지 않음)",s_denied:"카메라를 사용할 수 없습니다. 권한을 허용하거나 브라우저에서 이 페이지 링크를 직접 열어 주세요",
+t4:"훈련 기록",clr:"기록 삭제",none:"아직 기록이 없습니다",
+warn:"⚠ 중요: 이 사이트는 가정 훈련 보조 도구이며 의사나 재활치료사의 진단·지도를 대체하지 않습니다. 심한 통증, 부기, 저림이 생기거나 악화되면 즉시 중단하고 전문가와 상담하세요. 카메라 영상은 기기 안에서만 처리되며 업로드되지 않습니다.",foot:"HandRehab · 원격 손가락 재활 데모"},
+en:{n1:"About",n2:"How it works",n3:"Train",h1:"Finger joint rehab you can do at home",sub:"Your webcam tracks your hand in real time, measures how far your fingers bend and extend, counts repetitions and records your progress to help you stay consistent.",cta:"Start training",more:"Learn more",
+t1:"Why finger rehabilitation?",p1:"After a fracture, tendon injury, surgical immobilization, arthritis or long periods without movement, finger joints become stiff and lose range of motion. Regular, correct exercise helps restore joint range, strength and fine hand control. Tele-rehab lets you practise often at home under your therapist’s guidance.",
+a1:"Range of motion",a1d:"Steady flexion and extension work reduces stiffness and adhesions and rebuilds joint range.",a2:"Strength & coordination",a2d:"Fist and thumb-touch movements train grip strength and finger coordination.",a3:"Measurable progress",a3d:"Every session logs reps and peak range so you and your therapist can review recovery.",
+t2:"How it works",s1:"Set up",s1d:"Use good light, palm facing the camera, about 30–50 cm away, with a plain background.",s2:"Pick an exercise",s2d:"Choose fist, finger spread or thumb touch, as advised by your therapist.",s3:"Move slowly",s3d:"Follow the gauge, aiming for 10 reps per set, slowly and without sharp pain.",s4:"Review",s4d:"Reps and peak are saved when you finish. Data stays in this browser on your device.",
+t3:"Camera training",ph:"Press “Start camera training” and allow camera access",start:"Start camera training",stop:"Finish & save",now:"Current range",reps:"Reps",peak:"Session peak",
+ex1:"Fist",ex1d:"Go from fully open to a slow fist and back to open for 1 rep. Measures PIP joint flexion of the four fingers.",ex2:"Finger spread",ex2d:"Open your hand, spread the fingers wide, then bring them together for 1 rep. Measures index-to-little-finger tip distance.",ex3:"Thumb touch",ex3d:"Pinch thumb and index tips together, then release for 1 rep. Measures the distance between the two tips.",
+s_idle:"",s_loading:"Starting camera and hand tracking…",s_tracking:"Hand detected. Start the movement",s_nohand:"No hand found. Place your hand in view",s_fallback:"The hand model could not load, so motion-detection mode is on (counts hand movement only, no joint angles)",s_denied:"Camera unavailable: allow permission, or open this page’s link directly in your browser",
+t4:"Session history",clr:"Clear history",none:"No sessions yet",
+warn:"⚠ Important: this site supports home practice and does not replace diagnosis or guidance from a doctor or therapist. Stop and seek advice if you feel marked pain, swelling or numbness, or if symptoms worsen. Camera video is processed on your device and never uploaded.",foot:"HandRehab · tele-rehab demo"}};
+const $=s=>document.querySelector(s),clamp=x=>Math.max(0,Math.min(100,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ang=(a,b,c)=>{const x=a.x-b.x,y=a.y-b.y,u=c.x-b.x,w=c.y-b.y;return Math.acos(Math.max(-1,Math.min(1,(x*u+y*w)/(Math.hypot(x,y)*Math.hypot(u,w)+1e-9))))*180/Math.PI};
+const EX=[l=>{let s=0;for(const m of[5,9,13,17])s+=180-ang(l[m],l[m+1],l[m+2]);return clamp(s/4/90*100)},
+l=>clamp((dist(l[8],l[20])/dist(l[0],l[9])-.6)/.6*100),
+l=>clamp(100*(1-dist(l[4],l[8])/dist(l[0],l[9])/.8))];
+const CON=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+let lang='zh',ex=0,stKey='idle',run=false,mode='',hands=null,stream=null,reps=0,peak=0,phase='low',prev=null,GOAL=10;
+try{const s=localStorage.getItem('lang');if(s&&T[s])lang=s;else if(navigator.language.startsWith('ko'))lang='ko';else if(navigator.language.startsWith('en'))lang='en'}catch(e){}
+const v=$('#v'),cv=$('#cv'),cx=cv.getContext('2d'),sm=document.createElement('canvas');sm.width=48;sm.height=36;const sx=sm.getContext('2d',{willReadFrequently:true});
+function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch(e){}
+document.documentElement.lang=l==='zh'?'zh-CN':l;
+document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[l][e.dataset.i]);
+document.querySelectorAll('.lb').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+$('#tabs').innerHTML='';EX.forEach((_,i)=>{const b=document.createElement('button');b.textContent=T[l]['ex'+(i+1)];b.className=i===ex?'on':'';b.onclick=()=>{if(run)return;ex=i;setLang(lang)};$('#tabs').appendChild(b)});
+$('#exd').textContent=T[l]['ex'+(ex+1)+'d'];$('#hnone').textContent='';$('#st').textContent=T[l]['s_'+stKey];hist()}
+function setSt(k){stKey=k;$('#st').textContent=T[lang]['s_'+k]}
+function ui(val){$('#val').textContent=Math.round(val);$('#gauge').style.width=val+'%';$('#rep').textContent=reps+'/'+GOAL;$('#pk').textContent=Math.round(peak)}
+function upd(val){peak=Math.max(peak,val);if(val>65&&phase==='low')phase='high';else if(val<30&&phase==='high'){phase='low';reps++}ui(val)}
+function onRes(r){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.clearRect(0,0,cv.width,cv.height);
+const l=r.multiHandLandmarks&&r.multiHandLandmarks[0];if(!l){setSt('nohand');return}
+setSt('tracking');cx.lineWidth=3;cx.strokeStyle='#3ccfa5';cx.beginPath();CON.forEach(([a,b])=>{cx.moveTo(l[a].x*cv.width,l[a].y*cv.height);cx.lineTo(l[b].x*cv.width,l[b].y*cv.height)});cx.stroke();
+cx.fillStyle='#fff';l.forEach(p=>{cx.beginPath();cx.arc(p.x*cv.width,p.y*cv.height,4,0,7);cx.fill()});upd(EX[ex](l))}
+let sv=0;function motion(){sx.drawImage(v,0,0,48,36);const d=sx.getImageData(0,0,48,36).data;let e=0;
+if(prev){for(let i=0;i<d.length;i+=4)e+=Math.abs(d[i]*.3+d[i+1]*.6+d[i+2]*.1-prev[i/4]);e/=1728}
+prev=new Float32Array(1728);for(let i=0;i<d.length;i+=4)prev[i/4]=d[i]*.3+d[i+1]*.6+d[i+2]*.1;
+sv=sv*.8+Math.min(100,e*6)*.2;upd(sv)}
+async function loop(){if(!run)return;try{if(mode==='hand')await hands.send({image:v});else motion()}catch(e){if(mode==='hand'){mode='motion';setSt('fallback')}}requestAnimationFrame(loop)}
+$('#go').onclick=async()=>{setSt('loading');
+try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false})}catch(e){setSt('denied');return}
+v.srcObject=stream;await v.play();$('#ph').style.display='none';$('#go').style.display='none';$('#stop').style.display='';
+reps=0;peak=0;phase='low';prev=null;ui(0);run=true;
+try{if(!window.Hands)throw 0;hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});hands.onResults(onRes);
+await Promise.race([hands.initialize(),new Promise((_,j)=>setTimeout(j,10000))]);mode='hand';setSt('nohand')}catch(e){mode='motion';setSt('fallback')}
+loop()};
+$('#stop').onclick=()=>{run=false;if(stream)stream.getTracks().forEach(t=>t.stop());try{hands&&hands.close()}catch(e){}hands=null;cx.clearRect(0,0,cv.width,cv.height);
+$('#ph').style.display='';$('#go').style.display='';$('#stop').style.display='none';setSt('idle');
+if(reps>0){try{const h=JSON.parse(localStorage.getItem('hist')||'[]');h.push({ex,reps,peak:Math.round(peak)});localStorage.setItem('hist',JSON.stringify(h.slice(-14)))}catch(e){}}hist()};
+function hist(){let h=[];try{h=JSON.parse(localStorage.getItem('hist')||'[]')}catch(e){}
+$('#hist').innerHTML=h.map(s=>`<div style="height:${Math.max(4,Math.min(100,s.reps*10))}%" title="${T[lang]['ex'+(s.ex+1)]} · ${s.peak}"><em>${s.reps}</em></div>`).join('');
+$('#hnone').textContent=h.length?'':T[lang].none}
+$('#clr').onclick=()=>{try{localStorage.removeItem('hist')}catch(e){}hist()};
+document.querySelectorAll('.lb').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+setLang(lang);
+</script>
+</body>
+</html>
